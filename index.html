@@ -380,6 +380,25 @@
         return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}T${pad(parts.hour)}:${pad(parts.minute)}`;
       }
 
+      function getUtcOffset(date, timeZone) {
+        const parts = getZonedParts(date, timeZone);
+        const localAsUtc = Date.UTC(
+          parts.year,
+          parts.month - 1,
+          parts.day,
+          parts.hour,
+          parts.minute,
+          parts.second,
+        );
+        const offsetMinutes = (localAsUtc - date.getTime()) / 60000;
+        const sign = offsetMinutes < 0 ? "-" : "+";
+        const absoluteMinutes = Math.abs(offsetMinutes);
+        const hours = String(Math.floor(absoluteMinutes / 60)).padStart(2, "0");
+        const minutes = String(absoluteMinutes % 60).padStart(2, "0");
+
+        return offsetMinutes === 0 ? "UTC" : `UTC${sign}${hours}:${minutes}`;
+      }
+
       function setCurrentTimeInSelectedZone() {
         const zone = ZONES[Number(sourceZone.value)].timeZone;
         conversionDateTime.value = getInputValueForZone(new Date(), zone);
@@ -444,7 +463,7 @@
             hour: "2-digit",
             minute: "2-digit",
             hour12: !use24Hour,
-          }).format(instant);
+          }).format(instant) + ` · ${getUtcOffset(instant, z.timeZone)}`;
         });
       }
 
