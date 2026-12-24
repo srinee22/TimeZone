@@ -424,16 +424,63 @@
     <main class="grid" id="clockGrid"></main>
 
     <script>
+      const SHORT_ZONE_OVERRIDES = {
+        "Asia/Kolkata": "IST",
+        "Asia/Manila": "PHT",
+        "America/Sao_Paulo": "BRT",
+        "America/Mexico_City": "CST",
+      };
+
       const ZONES = [
-        { label: "UTC", region: "Coordinated Universal Time", timeZone: "UTC" },
-        { label: "Saint Louis - USA", region: "Central (CST/CDT)", timeZone: "America/Chicago" },
-        { label: "Mexico", region: "Mexico City", timeZone: "America/Mexico_City" },
-        { label: "Barcelona", region: "Spain", timeZone: "Europe/Madrid" },
-        { label: "Vevey", region: "Switzerland", timeZone: "Europe/Zurich" },
-        { label: "Sydney", region: "Australia", timeZone: "Australia/Sydney" },
-        { label: "Bangalore", region: "IST (UTC+5:30)", timeZone: "Asia/Kolkata" },
-        { label: "Manila", region: "Philippines", timeZone: "Asia/Manila" },
-        { label: "Sao Paulo", region: "Brazil", timeZone: "America/Sao_Paulo" },
+        { label: "UTC", region: "Coordinated Universal Time", timeZone: "UTC", defaultShort: "UTC" },
+        {
+          label: "Saint Louis - USA",
+          region: "Central Time",
+          timeZone: "America/Chicago",
+          defaultShort: "CST",
+        },
+        {
+          label: "Mexico",
+          region: "Central Time",
+          timeZone: "America/Mexico_City",
+          defaultShort: "CST",
+        },
+        {
+          label: "Barcelona",
+          region: "Central European Time",
+          timeZone: "Europe/Madrid",
+          defaultShort: "CET",
+        },
+        {
+          label: "Vevey",
+          region: "Central European Time",
+          timeZone: "Europe/Zurich",
+          defaultShort: "CET",
+        },
+        {
+          label: "Sydney",
+          region: "Australian Eastern Time",
+          timeZone: "Australia/Sydney",
+          defaultShort: "AEST",
+        },
+        {
+          label: "Bangalore",
+          region: "India Standard Time",
+          timeZone: "Asia/Kolkata",
+          defaultShort: "IST",
+        },
+        {
+          label: "Manila",
+          region: "Philippine Standard Time",
+          timeZone: "Asia/Manila",
+          defaultShort: "PHT",
+        },
+        {
+          label: "Sao Paulo",
+          region: "Brasília Time",
+          timeZone: "America/Sao_Paulo",
+          defaultShort: "BRT",
+        },
       ];
 
       let use24Hour = false;
@@ -475,10 +522,27 @@
         clockTicks.appendChild(line);
       }
 
+      function getShortZoneLabel(date, zone) {
+        if (SHORT_ZONE_OVERRIDES[zone.timeZone]) {
+          return SHORT_ZONE_OVERRIDES[zone.timeZone];
+        }
+        const shortName = new Intl.DateTimeFormat("en-US", {
+          timeZone: zone.timeZone,
+          timeZoneName: "short",
+        })
+          .formatToParts(date)
+          .find((p) => p.type === "timeZoneName")?.value;
+
+        if (shortName && !/^(GMT|UTC)/i.test(shortName)) {
+          return shortName;
+        }
+        return zone.defaultShort || zone.timeZone;
+      }
+
       ZONES.forEach((z, idx) => {
         const option = document.createElement("option");
         option.value = String(idx);
-        option.textContent = `${z.label} — ${z.region}`;
+        option.textContent = `${z.label} — ${z.defaultShort}`;
         sourceZone.appendChild(option);
       });
 
@@ -488,7 +552,7 @@
         card.innerHTML = `
           <div class="card-header">
             <span class="label">${z.label}</span>
-            <span class="badge" id="tz-${idx}">--</span>
+            <span class="badge" id="tz-${idx}">${z.defaultShort}</span>
           </div>
           <div class="time" id="time-${idx}">--:--:--</div>
           <div class="meta">
@@ -547,7 +611,10 @@
           year: "numeric",
         }).format(now);
 
-        heroZone.textContent = `${localZone} · ${p.timeZoneName || "Local"}`;
+        const shortLabel =
+          SHORT_ZONE_OVERRIDES[localZone] ||
+          (p.timeZoneName && !/^(GMT|UTC)/i.test(p.timeZoneName) ? p.timeZoneName : localZone);
+        heroZone.textContent = `${localZone} · ${shortLabel}`;
       }
 
       function updateClocks() {
@@ -570,12 +637,6 @@
             day: "numeric",
           }).format(now);
 
-          const parts = new Intl.DateTimeFormat("en-US", {
-            timeZone: z.timeZone,
-            timeZoneName: "short",
-          }).formatToParts(now);
-          const tzAbbr = parts.find((p) => p.type === "timeZoneName")?.value || z.timeZone;
-
           const localHour = Number(
             new Intl.DateTimeFormat("en-US", {
               timeZone: z.timeZone,
@@ -587,7 +648,7 @@
 
           document.getElementById(`time-${idx}`).textContent = timeStr;
           document.getElementById(`date-${idx}`).textContent = `${dateStr} · ${z.region}`;
-          document.getElementById(`tz-${idx}`).textContent = tzAbbr;
+          document.getElementById(`tz-${idx}`).textContent = getShortZoneLabel(now, z);
           document.getElementById(`daynight-${idx}`).textContent = isDay ? "☀️ Day" : "🌙 Night";
         });
       }
@@ -707,25 +768,6 @@
         return new Date(utc);
       }
 
-      function getUtcOffset(date, timeZone) {
-        const parts = getZonedParts(date, timeZone);
-        const localAsUtc = Date.UTC(
-          parts.year,
-          parts.month - 1,
-          parts.day,
-          parts.hour,
-          parts.minute,
-          parts.second,
-        );
-        const offsetMinutes = Math.round((localAsUtc - date.getTime()) / 60000);
-        const sign = offsetMinutes < 0 ? "-" : "+";
-        const absoluteMinutes = Math.abs(offsetMinutes);
-        const hours = String(Math.floor(absoluteMinutes / 60)).padStart(2, "0");
-        const minutes = String(absoluteMinutes % 60).padStart(2, "0");
-
-        return offsetMinutes === 0 ? "UTC" : `UTC${sign}${hours}:${minutes}`;
-      }
-
       function dayDeltaLabel(sourceDaySerial, targetParts) {
         const targetSerial = Date.UTC(targetParts.year, targetParts.month - 1, targetParts.day);
         const diffDays = Math.round((targetSerial - sourceDaySerial) / 86400000);
@@ -762,7 +804,7 @@
               hour: "2-digit",
               minute: "2-digit",
               hour12: !use24Hour,
-            }).format(instant)} · ${getUtcOffset(instant, z.timeZone)}`;
+            }).format(instant)} · ${getShortZoneLabel(instant, z)}`;
         });
       }
 
