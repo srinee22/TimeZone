@@ -76,6 +76,51 @@
         gap: 1.25rem;
       }
 
+      .converter {
+        max-width: 960px;
+        margin: 0 auto 1.25rem;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+        gap: 0.75rem;
+        align-items: end;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 1rem 1.25rem;
+      }
+
+      .converter-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+
+      .converter label {
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      select,
+      input[type="datetime-local"] {
+        width: 100%;
+        min-height: 42px;
+        background: #0f172a;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.55rem 0.65rem;
+        font: inherit;
+      }
+
+      @media (max-width: 640px) {
+        .converter {
+          grid-template-columns: 1fr;
+        }
+      }
+
       .card {
         background: var(--card);
         border: 1px solid var(--border);
@@ -120,6 +165,42 @@
         justify-content: space-between;
         align-items: center;
       }
+
+      .converted-box {
+        margin-top: 0.35rem;
+        border-radius: 10px;
+        background: rgba(56, 189, 248, 0.08);
+        border: 1px solid rgba(56, 189, 248, 0.22);
+        padding: 0.65rem 0.75rem;
+      }
+
+      .converted-title {
+        display: block;
+        color: var(--accent);
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-bottom: 0.25rem;
+      }
+
+      .converted-date,
+      .converted-time {
+        display: block;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .converted-date {
+        color: var(--text);
+        font-size: 0.9rem;
+        font-weight: 650;
+      }
+
+      .converted-time {
+        color: var(--muted);
+        font-size: 0.85rem;
+        margin-top: 0.15rem;
+      }
     </style>
   </head>
   <body>
@@ -127,6 +208,18 @@
       <h1>World Clock</h1>
       <button id="toggleFormat">Switch to 24-Hour</button>
     </header>
+
+    <section class="converter" aria-label="Date and time converter">
+      <div class="converter-field">
+        <label for="sourceZone">Convert from</label>
+        <select id="sourceZone"></select>
+      </div>
+      <div class="converter-field">
+        <label for="conversionDateTime">Date and time</label>
+        <input type="datetime-local" id="conversionDateTime" />
+      </div>
+      <button id="useCurrentTime" type="button">Use current time</button>
+    </section>
 
     <main class="grid" id="clockGrid"></main>
 
@@ -174,6 +267,17 @@
       let use24Hour = false;
       const grid = document.getElementById("clockGrid");
       const toggleBtn = document.getElementById("toggleFormat");
+      const sourceZone = document.getElementById("sourceZone");
+      const conversionDateTime =
+        document.getElementById("conversionDateTime");
+      const useCurrentTime = document.getElementById("useCurrentTime");
+
+      ZONES.forEach((z, idx) => {
+        const option = document.createElement("option");
+        option.value = idx;
+        option.textContent = `${z.label} — ${z.region}`;
+        sourceZone.appendChild(option);
+      });
 
       ZONES.forEach((z, idx) => {
         const card = document.createElement("div");
@@ -187,6 +291,11 @@
         <div class="meta">
           <span id="date-${idx}">---</span>
           <span id="daynight-${idx}"></span>
+        </div>
+        <div class="converted-box">
+          <span class="converted-title">Converted date &amp; time</span>
+          <span class="converted-date" id="converted-date-${idx}">---</span>
+          <span class="converted-time" id="converted-time-${idx}">--:--</span>
         </div>
       `;
         grid.appendChild(card);
@@ -243,8 +352,115 @@
           ? "Switch to 12-Hour"
           : "Switch to 24-Hour";
         updateClocks();
+        updateConvertedTimes();
       });
 
+      function getZonedParts(date, timeZone) {
+        const parts = new Intl.DateTimeFormat("en-US", {
+          timeZone,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hourCycle: "h23",
+        }).formatToParts(date);
+
+        return Object.fromEntries(
+          parts
+            .filter((part) => part.type !== "literal")
+            .map((part) => [part.type, Number(part.value)]),
+        );
+      }
+
+      function getInputValueForZone(date, timeZone) {
+        const parts = getZonedParts(date, timeZone);
+        const pad = (value) => String(value).padStart(2, "0");
+        return `${parts.year}-${pad(parts.month)}-${pad(parts.day)}T${pad(parts.hour)}:${pad(parts.minute)}`;
+      }
+
+      function setCurrentTimeInSelectedZone() {
+        const zone = ZONES[Number(sourceZone.value)].timeZone;
+        conversionDateTime.value = getInputValueForZone(new Date(), zone);
+      }
+
+      function zonedDateTimeToUtc(value, timeZone) {
+        const match =
+          /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(value);
+        if (!match) return null;
+
+        const year = Number(match[1]);
+        const month = Number(match[2]);
+        const day = Number(match[3]);
+        const hour = Number(match[4]);
+        const minute = Number(match[5]);
+        const desired = Date.UTC(year, month - 1, day, hour, minute);
+        let utc = desired;
+
+        for (let i = 0; i < 3; i++) {
+          const parts = getZonedParts(new Date(utc), timeZone);
+          const represented = Date.UTC(
+            parts.year,
+            parts.month - 1,
+            parts.day,
+            parts.hour,
+            parts.minute,
+          );
+          const adjustment = represented - utc;
+          utc = desired - adjustment;
+        }
+
+        return new Date(utc);
+      }
+
+      function updateConvertedTimes() {
+        const source = ZONES[Number(sourceZone.value)];
+        const instant = zonedDateTimeToUtc(
+          conversionDateTime.value,
+          source.timeZone,
+        );
+
+        ZONES.forEach((z, idx) => {
+          const dateNode = document.getElementById(`converted-date-${idx}`);
+          const timeNode = document.getElementById(`converted-time-${idx}`);
+
+          if (!instant) {
+            dateNode.textContent = "Select a date";
+            timeNode.textContent = "and time";
+            return;
+          }
+
+          dateNode.textContent = new Intl.DateTimeFormat("en-US", {
+            timeZone: z.timeZone,
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }).format(instant);
+
+          timeNode.textContent = new Intl.DateTimeFormat("en-US", {
+            timeZone: z.timeZone,
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: !use24Hour,
+          }).format(instant);
+        });
+      }
+
+      sourceZone.addEventListener("change", () => {
+        setCurrentTimeInSelectedZone();
+        updateConvertedTimes();
+      });
+
+      conversionDateTime.addEventListener("input", updateConvertedTimes);
+      useCurrentTime.addEventListener("click", () => {
+        setCurrentTimeInSelectedZone();
+        updateConvertedTimes();
+      });
+
+      setCurrentTimeInSelectedZone();
+      updateConvertedTimes();
       updateClocks();
       setInterval(updateClocks, 1000);
     </script>
