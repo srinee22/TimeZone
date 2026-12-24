@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>World Clock Dashboard</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --border: #334155;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        padding: 2rem 1.25rem;
+      }
+
+      header {
+        max-width: 960px;
+        margin: 0 auto 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+
+      h1 {
+        font-size: 1.75rem;
+        font-weight: 700;
+      }
+
+      button {
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        font-weight: 600;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+
+      button:hover {
+        border-color: var(--accent);
+        background: #273449;
+      }
+
+      .grid {
+        max-width: 960px;
+        margin: 0 auto;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 1.25rem;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .label {
+        font-size: 1.05rem;
+        font-weight: 600;
+      }
+
+      .badge {
+        font-size: 0.75rem;
+        padding: 0.2rem 0.5rem;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.15);
+        color: var(--accent);
+        font-weight: 600;
+      }
+
+      .time {
+        font-size: 2rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .meta {
+        font-size: 0.85rem;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>World Clock</h1>
+      <button id="toggleFormat">Switch to 24-Hour</button>
+    </header>
+
+    <main class="grid" id="clockGrid"></main>
+
+    <script>
+      const ZONES = [
+        { label: "UTC", region: "Coordinated Universal Time", timeZone: "UTC" },
+        {
+          label: "Saint Louis - USA",
+          region: "Chicago (CST/CDT)",
+          timeZone: "America/Chicago",
+        },
+        {
+          label: "Mexico",
+          region: "Mexico City",
+          timeZone: "America/Mexico_City",
+        },
+        { label: "Barcelona", region: "Spain", timeZone: "Europe/Madrid" },
+        { label: "India", region: "IST (UTC+5:30)", timeZone: "Asia/Kolkata" },
+      ];
+
+      let use24Hour = false;
+      const grid = document.getElementById("clockGrid");
+      const toggleBtn = document.getElementById("toggleFormat");
+
+      ZONES.forEach((z, idx) => {
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+        <div class="card-header">
+          <span class="label">${z.label}</span>
+          <span class="badge" id="tz-${idx}">--</span>
+        </div>
+        <div class="time" id="time-${idx}">--:--:--</div>
+        <div class="meta">
+          <span id="date-${idx}">---</span>
+          <span id="daynight-${idx}"></span>
+        </div>
+      `;
+        grid.appendChild(card);
+      });
+
+      function updateClocks() {
+        const now = new Date();
+
+        ZONES.forEach((z, idx) => {
+          const timeStr = new Intl.DateTimeFormat("en-US", {
+            timeZone: z.timeZone,
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+            hour12: !use24Hour,
+          }).format(now);
+
+          const dateStr = new Intl.DateTimeFormat("en-US", {
+            timeZone: z.timeZone,
+            weekday: "short",
+            month: "short",
+            day: "numeric",
+          }).format(now);
+
+          const parts = new Intl.DateTimeFormat("en-US", {
+            timeZone: z.timeZone,
+            timeZoneName: "short",
+          }).formatToParts(now);
+          const tzAbbr =
+            parts.find((p) => p.type === "timeZoneName")?.value || z.timeZone;
+
+          const localHour = Number(
+            new Intl.DateTimeFormat("en-US", {
+              timeZone: z.timeZone,
+              hour: "numeric",
+              hour12: false,
+            }).format(now),
+          );
+          const isDay = localHour >= 6 && localHour < 18;
+
+          document.getElementById(`time-${idx}`).textContent = timeStr;
+          document.getElementById(`date-${idx}`).textContent =
+            `${dateStr} · ${z.region}`;
+          document.getElementById(`tz-${idx}`).textContent = tzAbbr;
+          document.getElementById(`daynight-${idx}`).textContent = isDay
+            ? "☀️ Day"
+            : "🌙 Night";
+        });
+      }
+
+      toggleBtn.addEventListener("click", () => {
+        use24Hour = !use24Hour;
+        toggleBtn.textContent = use24Hour
+          ? "Switch to 12-Hour"
+          : "Switch to 24-Hour";
+        updateClocks();
+      });
+
+      updateClocks();
+      setInterval(updateClocks, 1000);
+    </script>
+  </body>
+</html>
