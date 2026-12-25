@@ -5,18 +5,145 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Live Clock Dashboard</title>
     <style>
-      :root {
+      :root,
+      [data-theme="light"] {
         --bg: #f5efe6;
         --card: #fdfaf5;
         --border: #d6c3ad;
         --text: #3e2f23;
         --muted: #735c47;
         --accent: #9c6b43;
+        --accent-hover: #855936;
+        --accent-contrast: #fdfaf5;
         --surface-soft: #efe6d8;
+        --hero-grad-start: #fdfaf5;
+        --hero-grad-end: #f4eadc;
+        --shadow: rgba(62, 47, 35, 0.06);
         --error: #b45349;
+        --error-bg: #fdf2f1;
         --converted-bg: #e7f3e8;
         --converted-border: #8fbc94;
         --converted-accent: #2f6b3a;
+        --converted-text: #1f3b24;
+        --dial-face: #fdfaf5;
+        --dial-stroke: #9c6b43;
+        --dial-inner: #d6c3ad;
+        --dial-tick-minor: #b9a38c;
+        --dial-hour: #3e2f23;
+        --dial-minute: #735c47;
+        --dial-second: #b45349;
+      }
+
+      [data-theme="dark"] {
+        --bg: #161412;
+        --card: #221f1c;
+        --border: #3a342e;
+        --text: #f3ece4;
+        --muted: #b0a294;
+        --accent: #d49b6a;
+        --accent-hover: #e0ad80;
+        --accent-contrast: #161412;
+        --surface-soft: #2c2723;
+        --hero-grad-start: #26221f;
+        --hero-grad-end: #1c1917;
+        --shadow: rgba(0, 0, 0, 0.35);
+        --error: #e07a70;
+        --error-bg: #361f1d;
+        --converted-bg: #1d3022;
+        --converted-border: #3c6947;
+        --converted-accent: #8fd19e;
+        --converted-text: #d7f2dd;
+        --dial-face: #1e1b18;
+        --dial-stroke: #d49b6a;
+        --dial-inner: #494139;
+        --dial-tick-minor: #6d6155;
+        --dial-hour: #f3ece4;
+        --dial-minute: #c7b8a8;
+        --dial-second: #e07a70;
+      }
+
+      [data-theme="minimalist"] {
+        --bg: #f8f9fa;
+        --card: #ffffff;
+        --border: #e2e6ea;
+        --text: #181a1f;
+        --muted: #5f6672;
+        --accent: #181a1f;
+        --accent-hover: #343840;
+        --accent-contrast: #ffffff;
+        --surface-soft: #f1f3f5;
+        --hero-grad-start: #ffffff;
+        --hero-grad-end: #f1f3f5;
+        --shadow: rgba(24, 26, 31, 0.05);
+        --error: #c92a2a;
+        --error-bg: #fff5f5;
+        --converted-bg: #f1f3f5;
+        --converted-border: #ced4da;
+        --converted-accent: #181a1f;
+        --converted-text: #181a1f;
+        --dial-face: #ffffff;
+        --dial-stroke: #181a1f;
+        --dial-inner: #dee2e6;
+        --dial-tick-minor: #adb5bd;
+        --dial-hour: #181a1f;
+        --dial-minute: #495057;
+        --dial-second: #c92a2a;
+      }
+
+      [data-theme="ocean"] {
+        --bg: #e9f3f6;
+        --card: #f7fcfd;
+        --border: #b8d6df;
+        --text: #123342;
+        --muted: #476d7e;
+        --accent: #0f7696;
+        --accent-hover: #0b5d77;
+        --accent-contrast: #f7fcfd;
+        --surface-soft: #d9eaf0;
+        --hero-grad-start: #f7fcfd;
+        --hero-grad-end: #dff0f5;
+        --shadow: rgba(18, 51, 66, 0.08);
+        --error: #b84a39;
+        --error-bg: #fdf1ef;
+        --converted-bg: #e1f4f0;
+        --converted-border: #7ec2b4;
+        --converted-accent: #186459;
+        --converted-text: #0f3d36;
+        --dial-face: #f7fcfd;
+        --dial-stroke: #0f7696;
+        --dial-inner: #b8d6df;
+        --dial-tick-minor: #7aa6b6;
+        --dial-hour: #123342;
+        --dial-minute: #3a687c;
+        --dial-second: #d95d39;
+      }
+
+      [data-theme="forest"] {
+        --bg: #ebf1eb;
+        --card: #f8fbf8;
+        --border: #bfd0bf;
+        --text: #1d3322;
+        --muted: #4d6953;
+        --accent: #2f6f44;
+        --accent-hover: #245735;
+        --accent-contrast: #f8fbf8;
+        --surface-soft: #dce7dc;
+        --hero-grad-start: #f8fbf8;
+        --hero-grad-end: #e3ede3;
+        --shadow: rgba(29, 51, 34, 0.07);
+        --error: #b5483a;
+        --error-bg: #fdf1ef;
+        --converted-bg: #e4f0dc;
+        --converted-border: #8cb97c;
+        --converted-accent: #295e25;
+        --converted-text: #173815;
+        --dial-face: #f8fbf8;
+        --dial-stroke: #2f6f44;
+        --dial-inner: #bfd0bf;
+        --dial-tick-minor: #83a188;
+        --dial-hour: #1d3322;
+        --dial-minute: #44684c;
+        --dial-second: #c85a32;
       }
 
       *,
@@ -39,12 +166,15 @@
         color: var(--text);
         min-height: 100vh;
         padding: 1.1rem 1.15rem;
+        transition:
+          background-color 0.25s ease,
+          color 0.25s ease;
       }
 
       .hero-clock {
         max-width: 1120px;
         margin: 0 auto 0.9rem;
-        background: linear-gradient(135deg, #fdfaf5 0%, #f4eadc 100%);
+        background: linear-gradient(135deg, var(--hero-grad-start) 0%, var(--hero-grad-end) 100%);
         border: 1px solid var(--border);
         border-radius: 16px;
         padding: 0.95rem 1.35rem;
@@ -53,7 +183,7 @@
         justify-content: space-between;
         gap: 1.25rem;
         flex-wrap: wrap;
-        box-shadow: 0 6px 20px rgba(62, 47, 35, 0.06);
+        box-shadow: 0 6px 20px var(--shadow);
       }
 
       .hero-left {
@@ -62,11 +192,87 @@
         gap: 1.15rem;
       }
 
+      .hero-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+      }
+
+      .theme-picker {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .theme-picker-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+
+      .theme-picker-btn svg {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+      }
+
+      .theme-dropdown {
+        position: absolute;
+        top: calc(100% + 0.35rem);
+        right: 0;
+        min-width: 176px;
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.35rem;
+        font-size: 0.88rem;
+        font-weight: 600;
+        box-shadow: 0 10px 24px var(--shadow);
+        z-index: 20;
+        cursor: pointer;
+      }
+
+      .theme-dropdown:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
       .dial-wrap {
         width: 104px;
         height: 104px;
         flex-shrink: 0;
-        filter: drop-shadow(0 4px 10px rgba(62, 47, 35, 0.12));
+        filter: drop-shadow(0 4px 10px var(--shadow));
+      }
+
+      .dial-ring {
+        fill: var(--dial-face);
+        stroke: var(--dial-stroke);
+      }
+
+      .dial-inner-ring {
+        stroke: var(--dial-inner);
+      }
+
+      .dial-hour-hand {
+        stroke: var(--dial-hour);
+      }
+
+      .dial-minute-hand {
+        stroke: var(--dial-minute);
+      }
+
+      .dial-second-hand {
+        stroke: var(--dial-second);
+      }
+
+      .dial-cap {
+        fill: var(--dial-stroke);
+      }
+
+      .dial-cap-center {
+        fill: var(--dial-face);
       }
 
       .hero-readout {
@@ -123,13 +329,13 @@
       button.primary {
         background: var(--accent);
         border-color: var(--accent);
-        color: #fdfaf5;
+        color: var(--accent-contrast);
       }
 
       button.primary:hover {
-        background: #855936;
-        border-color: #855936;
-        color: #fdfaf5;
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+        color: var(--accent-contrast);
       }
 
       .converter {
@@ -143,7 +349,7 @@
         border: 1px solid var(--border);
         border-radius: 12px;
         padding: 0.85rem 1rem;
-        box-shadow: 0 2px 10px rgba(62, 47, 35, 0.05);
+        box-shadow: 0 2px 10px var(--shadow);
       }
 
       .converter-field {
@@ -183,7 +389,7 @@
       select:focus,
       input[type="date"]:focus,
       input[type="text"]:focus {
-        outline: 2px solid rgba(156, 107, 67, 0.35);
+        outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent);
         border-color: var(--accent);
       }
 
@@ -198,7 +404,7 @@
 
       .input-error {
         border-color: var(--error) !important;
-        background: #fdf2f1;
+        background: var(--error-bg);
       }
 
       .status-msg {
@@ -240,7 +446,7 @@
         display: flex;
         flex-direction: column;
         gap: 0.38rem;
-        box-shadow: 0 2px 10px rgba(62, 47, 35, 0.05);
+        box-shadow: 0 2px 10px var(--shadow);
       }
 
       .card-header {
@@ -263,7 +469,7 @@
         font-size: 0.72rem;
         padding: 0.16rem 0.48rem;
         border-radius: 999px;
-        background: rgba(156, 107, 67, 0.14);
+        background: color-mix(in srgb, var(--accent) 16%, transparent);
         color: var(--accent);
         font-weight: 600;
         white-space: nowrap;
@@ -316,7 +522,7 @@
         font-weight: 700;
         padding: 0.08rem 0.4rem;
         border-radius: 5px;
-        background: rgba(47, 107, 58, 0.14);
+        background: color-mix(in srgb, var(--converted-accent) 16%, transparent);
         color: var(--converted-accent);
       }
 
@@ -327,7 +533,7 @@
       }
 
       .converted-date {
-        color: #1f3b24;
+        color: var(--converted-text);
         font-size: 0.86rem;
         font-weight: 600;
         line-height: 1.25;
@@ -341,45 +547,45 @@
       }
     </style>
   </head>
-  <body>
+  <body data-theme="light">
     <header class="hero-clock" aria-label="Current time clock">
       <div class="hero-left">
         <svg class="dial-wrap" viewBox="0 0 120 120" aria-hidden="true">
-          <circle cx="60" cy="60" r="56" fill="#fdfaf5" stroke="#9c6b43" stroke-width="3" />
-          <circle cx="60" cy="60" r="50" fill="none" stroke="#d6c3ad" stroke-width="1.2" />
+          <circle class="dial-ring" cx="60" cy="60" r="56" stroke-width="3" />
+          <circle class="dial-inner-ring" cx="60" cy="60" r="50" fill="none" stroke-width="1.2" />
           <g id="clockTicks"></g>
           <line
             id="hourHand"
+            class="dial-hour-hand"
             x1="60"
             y1="60"
             x2="60"
             y2="34"
-            stroke="#3e2f23"
             stroke-width="4.5"
             stroke-linecap="round"
           />
           <line
             id="minuteHand"
+            class="dial-minute-hand"
             x1="60"
             y1="60"
             x2="60"
             y2="21"
-            stroke="#735c47"
             stroke-width="3"
             stroke-linecap="round"
           />
           <line
             id="secondHand"
+            class="dial-second-hand"
             x1="60"
             y1="68"
             x2="60"
             y2="16"
-            stroke="#b45349"
             stroke-width="1.6"
             stroke-linecap="round"
           />
-          <circle cx="60" cy="60" r="4.5" fill="#9c6b43" />
-          <circle cx="60" cy="60" r="1.8" fill="#fdfaf5" />
+          <circle class="dial-cap" cx="60" cy="60" r="4.5" />
+          <circle class="dial-cap-center" cx="60" cy="60" r="1.8" />
         </svg>
         <div class="hero-readout">
           <span class="hero-eyebrow" id="heroZone">Local Time</span>
@@ -387,7 +593,37 @@
           <div class="hero-date" id="heroDate">---</div>
         </div>
       </div>
-      <button id="toggleFormat" type="button">Switch to 24-Hour</button>
+      <div class="hero-actions">
+        <div class="theme-picker">
+          <button
+            id="themeIconBtn"
+            class="theme-picker-btn"
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-controls="themeSelect"
+            aria-label="Change theme"
+            title="Change theme"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="13.5" cy="6.5" r=".5" fill="currentColor" />
+              <circle cx="17.5" cy="10.5" r=".5" fill="currentColor" />
+              <circle cx="8.5" cy="7.5" r=".5" fill="currentColor" />
+              <circle cx="6.5" cy="12.5" r=".5" fill="currentColor" />
+              <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z" />
+            </svg>
+            <span id="themeLabel">Light</span>
+          </button>
+          <select id="themeSelect" class="theme-dropdown" aria-label="Theme" hidden>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="minimalist">Minimalist</option>
+            <option value="ocean">Ocean</option>
+            <option value="forest">Forest</option>
+          </select>
+        </div>
+        <button id="toggleFormat" type="button">Switch to 24-Hour</button>
+      </div>
     </header>
 
     <section class="converter" aria-label="Date and time converter">
@@ -424,65 +660,19 @@
     <main class="grid" id="clockGrid"></main>
 
     <script>
-      const SHORT_ZONE_OVERRIDES = {
-        "Asia/Kolkata": "IST",
-        "Asia/Manila": "PHT",
-        "America/Sao_Paulo": "BRT",
-        "America/Mexico_City": "CST",
-      };
-
       const ZONES = [
-        { label: "UTC", region: "Coordinated Universal Time", timeZone: "UTC", defaultShort: "UTC" },
-        {
-          label: "Saint Louis - USA",
-          region: "Central Time",
-          timeZone: "America/Chicago",
-          defaultShort: "CST",
-        },
-        {
-          label: "Mexico",
-          region: "Central Time",
-          timeZone: "America/Mexico_City",
-          defaultShort: "CST",
-        },
-        {
-          label: "Barcelona",
-          region: "Central European Time",
-          timeZone: "Europe/Madrid",
-          defaultShort: "CET",
-        },
-        {
-          label: "Vevey",
-          region: "Central European Time",
-          timeZone: "Europe/Zurich",
-          defaultShort: "CET",
-        },
-        {
-          label: "Sydney",
-          region: "Australian Eastern Time",
-          timeZone: "Australia/Sydney",
-          defaultShort: "AEST",
-        },
-        {
-          label: "Bangalore",
-          region: "India Standard Time",
-          timeZone: "Asia/Kolkata",
-          defaultShort: "IST",
-        },
-        {
-          label: "Manila",
-          region: "Philippine Standard Time",
-          timeZone: "Asia/Manila",
-          defaultShort: "PHT",
-        },
-        {
-          label: "Sao Paulo",
-          region: "Brasília Time",
-          timeZone: "America/Sao_Paulo",
-          defaultShort: "BRT",
-        },
+        { label: "UTC", region: "Coordinated Universal Time", timeZone: "UTC" },
+        { label: "Saint Louis - USA", region: "Central (CST/CDT)", timeZone: "America/Chicago" },
+        { label: "Mexico", region: "Mexico City", timeZone: "America/Mexico_City" },
+        { label: "Barcelona", region: "Spain", timeZone: "Europe/Madrid" },
+        { label: "Vevey", region: "Switzerland", timeZone: "Europe/Zurich" },
+        { label: "Sydney", region: "Australia", timeZone: "Australia/Sydney" },
+        { label: "Bangalore", region: "IST (UTC+5:30)", timeZone: "Asia/Kolkata" },
+        { label: "Manila", region: "Philippines", timeZone: "Asia/Manila" },
+        { label: "Sao Paulo", region: "Brazil", timeZone: "America/Sao_Paulo" },
       ];
 
+      const THEME_STORAGE_KEY = "live-clock-dashboard-theme";
       let use24Hour = false;
       let sourceParts = { year: 2026, month: 1, day: 1, hour: 0, minute: 0 };
 
@@ -493,6 +683,10 @@
       const heroZone = document.getElementById("heroZone");
       const heroTime = document.getElementById("heroTime");
       const heroDate = document.getElementById("heroDate");
+
+      const themeIconBtn = document.getElementById("themeIconBtn");
+      const themeSelect = document.getElementById("themeSelect");
+      const themeLabel = document.getElementById("themeLabel");
 
       const grid = document.getElementById("clockGrid");
       const toggleBtn = document.getElementById("toggleFormat");
@@ -505,6 +699,53 @@
       const useCurrentTime = document.getElementById("useCurrentTime");
       const statusMsg = document.getElementById("statusMsg");
 
+      function applyTheme(theme) {
+        const validThemes = ["light", "dark", "minimalist", "ocean", "forest"];
+        const resolved = validThemes.includes(theme) ? theme : "light";
+        document.body.setAttribute("data-theme", resolved);
+        themeSelect.value = resolved;
+        const selectedOption = themeSelect.options[themeSelect.selectedIndex];
+        themeLabel.textContent = selectedOption ? selectedOption.textContent : "Light";
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, resolved);
+        } catch (_) {
+          // Ignore storage restrictions
+        }
+      }
+
+      function setThemeMenuOpen(open) {
+        themeSelect.hidden = !open;
+        themeIconBtn.setAttribute("aria-expanded", String(open));
+        if (open) {
+          themeSelect.size = themeSelect.options.length;
+          themeSelect.focus();
+        }
+      }
+
+      themeIconBtn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        setThemeMenuOpen(themeSelect.hidden);
+      });
+
+      themeSelect.addEventListener("change", () => {
+        applyTheme(themeSelect.value);
+        setThemeMenuOpen(false);
+        themeIconBtn.focus();
+      });
+
+      themeSelect.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" || event.key === "Enter") {
+          setThemeMenuOpen(false);
+          themeIconBtn.focus();
+        }
+      });
+
+      document.addEventListener("click", (event) => {
+        if (!themeSelect.hidden && !event.target.closest(".theme-picker")) {
+          setThemeMenuOpen(false);
+        }
+      });
+
       // Draw 60 dial ticks
       for (let i = 0; i < 60; i++) {
         const angle = (i * 6 * Math.PI) / 180;
@@ -516,33 +757,16 @@
         line.setAttribute("y1", String(60 - rInner * Math.cos(angle)));
         line.setAttribute("x2", String(60 + rOuter * Math.sin(angle)));
         line.setAttribute("y2", String(60 - rOuter * Math.cos(angle)));
-        line.setAttribute("stroke", isHour ? "#3e2f23" : "#b9a38c");
+        line.setAttribute("stroke", isHour ? "var(--dial-hour)" : "var(--dial-tick-minor)");
         line.setAttribute("stroke-width", isHour ? "2.4" : "1.1");
         line.setAttribute("stroke-linecap", "round");
         clockTicks.appendChild(line);
       }
 
-      function getShortZoneLabel(date, zone) {
-        if (SHORT_ZONE_OVERRIDES[zone.timeZone]) {
-          return SHORT_ZONE_OVERRIDES[zone.timeZone];
-        }
-        const shortName = new Intl.DateTimeFormat("en-US", {
-          timeZone: zone.timeZone,
-          timeZoneName: "short",
-        })
-          .formatToParts(date)
-          .find((p) => p.type === "timeZoneName")?.value;
-
-        if (shortName && !/^(GMT|UTC)/i.test(shortName)) {
-          return shortName;
-        }
-        return zone.defaultShort || zone.timeZone;
-      }
-
       ZONES.forEach((z, idx) => {
         const option = document.createElement("option");
         option.value = String(idx);
-        option.textContent = `${z.label} — ${z.defaultShort}`;
+        option.textContent = `${z.label} — ${z.region}`;
         sourceZone.appendChild(option);
       });
 
@@ -552,7 +776,7 @@
         card.innerHTML = `
           <div class="card-header">
             <span class="label">${z.label}</span>
-            <span class="badge" id="tz-${idx}">${z.defaultShort}</span>
+            <span class="badge" id="tz-${idx}">--</span>
           </div>
           <div class="time" id="time-${idx}">--:--:--</div>
           <div class="meta">
@@ -611,10 +835,7 @@
           year: "numeric",
         }).format(now);
 
-        const shortLabel =
-          SHORT_ZONE_OVERRIDES[localZone] ||
-          (p.timeZoneName && !/^(GMT|UTC)/i.test(p.timeZoneName) ? p.timeZoneName : localZone);
-        heroZone.textContent = `${localZone} · ${shortLabel}`;
+        heroZone.textContent = `${localZone} · ${p.timeZoneName || "Local"}`;
       }
 
       function updateClocks() {
@@ -637,6 +858,12 @@
             day: "numeric",
           }).format(now);
 
+          const parts = new Intl.DateTimeFormat("en-US", {
+            timeZone: z.timeZone,
+            timeZoneName: "short",
+          }).formatToParts(now);
+          const tzAbbr = parts.find((p) => p.type === "timeZoneName")?.value || z.timeZone;
+
           const localHour = Number(
             new Intl.DateTimeFormat("en-US", {
               timeZone: z.timeZone,
@@ -648,7 +875,7 @@
 
           document.getElementById(`time-${idx}`).textContent = timeStr;
           document.getElementById(`date-${idx}`).textContent = `${dateStr} · ${z.region}`;
-          document.getElementById(`tz-${idx}`).textContent = getShortZoneLabel(now, z);
+          document.getElementById(`tz-${idx}`).textContent = tzAbbr;
           document.getElementById(`daynight-${idx}`).textContent = isDay ? "☀️ Day" : "🌙 Night";
         });
       }
@@ -768,6 +995,25 @@
         return new Date(utc);
       }
 
+      function getUtcOffset(date, timeZone) {
+        const parts = getZonedParts(date, timeZone);
+        const localAsUtc = Date.UTC(
+          parts.year,
+          parts.month - 1,
+          parts.day,
+          parts.hour,
+          parts.minute,
+          parts.second,
+        );
+        const offsetMinutes = Math.round((localAsUtc - date.getTime()) / 60000);
+        const sign = offsetMinutes < 0 ? "-" : "+";
+        const absoluteMinutes = Math.abs(offsetMinutes);
+        const hours = String(Math.floor(absoluteMinutes / 60)).padStart(2, "0");
+        const minutes = String(absoluteMinutes % 60).padStart(2, "0");
+
+        return offsetMinutes === 0 ? "UTC" : `UTC${sign}${hours}:${minutes}`;
+      }
+
       function dayDeltaLabel(sourceDaySerial, targetParts) {
         const targetSerial = Date.UTC(targetParts.year, targetParts.month - 1, targetParts.day);
         const diffDays = Math.round((targetSerial - sourceDaySerial) / 86400000);
@@ -804,7 +1050,7 @@
               hour: "2-digit",
               minute: "2-digit",
               hour12: !use24Hour,
-            }).format(instant)} · ${getShortZoneLabel(instant, z)}`;
+            }).format(instant)} · ${getUtcOffset(instant, z.timeZone)}`;
         });
       }
 
@@ -861,6 +1107,14 @@
         setCurrentTimeInSelectedZone();
         applyConversionFromInputs();
       });
+
+      let savedTheme = "light";
+      try {
+        savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "light";
+      } catch (_) {
+        savedTheme = "light";
+      }
+      applyTheme(savedTheme);
 
       setCurrentTimeInSelectedZone();
       applyConversionFromInputs();
